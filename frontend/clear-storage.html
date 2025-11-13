@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Clear LocalStorage</title>
+</head>
+<body>
+    <h1>Clearing LocalStorage...</h1>
+    <script>
+        localStorage.removeItem('calendarEvents');
+        localStorage.removeItem('calendarCurrentDate');
+        console.log('LocalStorage cleared!');
+        alert('LocalStorage has been cleared. Please refresh your calendar app.');
+        window.close();
+    </script>
+</body>
+</html>
