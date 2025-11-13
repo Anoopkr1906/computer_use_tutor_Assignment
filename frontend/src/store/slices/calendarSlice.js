@@ -1,33 +1,51 @@
-import { createSlice } from '@reduxjs/toolkit';
+import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import { eventAPI } from '../../services/api';
 
-// Load initial state from localStorage if available
-const loadInitialState = () => {
-  try {
-    const savedEvents = localStorage.getItem('calendarEvents');
-    const savedCurrentDate = localStorage.getItem('calendarCurrentDate');
-    
-    return {
-      currentDate: savedCurrentDate ? new Date(savedCurrentDate) : new Date(),
-      currentView: 'month',
-      showEventModal: false,
-      selectedDate: null,
-      newEvent: {
-        title: '',
-        description: '',
-        date: new Date(),
-        duration: 60,
-        color: '#4285f4'
-      },
-      events: savedEvents ? JSON.parse(savedEvents).map(event => ({
-        ...event,
-        date: new Date(event.date)
-      })) : []
-    };
-  } catch (error) {
-    console.error('Error loading state from localStorage:', error);
-    return getDefaultState();
+// Async thunks for API calls
+export const fetchEvents = createAsyncThunk(
+  'calendar/fetchEvents',
+  async (_, { rejectWithValue }) => {
+    try {
+      return await eventAPI.getAllEvents();
+    } catch (error) {
+      return rejectWithValue(error.message);
+    }
   }
-};
+);
+
+export const createEventAsync = createAsyncThunk(
+  'calendar/createEvent',
+  async (eventData, { rejectWithValue }) => {
+    try {
+      return await eventAPI.createEvent(eventData);
+    } catch (error) {
+      return rejectWithValue(error.message);
+    }
+  }
+);
+
+export const updateEventAsync = createAsyncThunk(
+  'calendar/updateEvent',
+  async ({ id, updates }, { rejectWithValue }) => {
+    try {
+      return await eventAPI.updateEvent(id, updates);
+    } catch (error) {
+      return rejectWithValue(error.message);
+    }
+  }
+);
+
+export const deleteEventAsync = createAsyncThunk(
+  'calendar/deleteEvent',
+  async (id, { rejectWithValue }) => {
+    try {
+      await eventAPI.deleteEvent(id);
+      return id;
+    } catch (error) {
+      return rejectWithValue(error.message);
+    }
+  }
+);
 
 const getDefaultState = () => ({
   currentDate: new Date(),
@@ -41,17 +59,18 @@ const getDefaultState = () => ({
     duration: 60,
     color: '#4285f4'
   },
-  events: []
+  events: [],
+  loading: false,
+  error: null
 });
 
 const calendarSlice = createSlice({
   name: 'calendar',
-  initialState: loadInitialState(),
+  initialState: getDefaultState(),
   reducers: {
     // Navigation actions
     setCurrentDate: (state, action) => {
       state.currentDate = action.payload;
-      localStorage.setItem('calendarCurrentDate', action.payload.toISOString());
     },
     
     setCurrentView: (state, action) => {
@@ -63,7 +82,6 @@ const calendarSlice = createSlice({
       const newDate = new Date(state.currentDate);
       newDate.setMonth(state.currentDate.getMonth() + direction);
       state.currentDate = newDate;
-      localStorage.setItem('calendarCurrentDate', newDate.toISOString());
     },
     
     navigateWeek: (state, action) => {
@@ -71,7 +89,6 @@ const calendarSlice = createSlice({
       const newDate = new Date(state.currentDate);
       newDate.setDate(state.currentDate.getDate() + (direction * 7));
       state.currentDate = newDate;
-      localStorage.setItem('calendarCurrentDate', newDate.toISOString());
     },
     
     navigateDay: (state, action) => {
@@ -79,12 +96,10 @@ const calendarSlice = createSlice({
       const newDate = new Date(state.currentDate);
       newDate.setDate(state.currentDate.getDate() + direction);
       state.currentDate = newDate;
-      localStorage.setItem('calendarCurrentDate', newDate.toISOString());
     },
     
     goToToday: (state) => {
       state.currentDate = new Date();
-      localStorage.setItem('calendarCurrentDate', new Date().toISOString());
     },
     
     // Event modal actions
@@ -102,7 +117,7 @@ const calendarSlice = createSlice({
 
     editEvent: (state, action) => {
       const eventId = action.payload;
-      const event = state.events.find(e => e.id === eventId);
+      const event = state.events.find(e => e._id === eventId);
       if (event) {
         state.newEvent = { ...event };
         state.showEventModal = true;
@@ -112,6 +127,7 @@ const calendarSlice = createSlice({
     closeEventModal: (state) => {
       state.showEventModal = false;
       state.selectedDate = null;
+      state.error = null;
     },
     
     updateNewEvent: (state, action) => {
@@ -119,43 +135,84 @@ const calendarSlice = createSlice({
       state.newEvent[field] = value;
     },
     
-    // Event CRUD actions
-    createEvent: (state) => {
-      if (!state.newEvent.title.trim()) return;
-      
-      const event = {
-        id: Date.now(),
-        ...state.newEvent,
-        date: new Date(state.newEvent.date)
-      };
-      
-      state.events.push(event);
-      state.showEventModal = false;
-      state.selectedDate = null;
-      
-      // Save to localStorage
-      localStorage.setItem('calendarEvents', JSON.stringify(state.events));
-    },
-    
-    updateEvent: (state, action) => {
-      const { id, updates } = action.payload;
-      const eventIndex = state.events.findIndex(event => event.id === id);
-      if (eventIndex !== -1) {
-        state.events[eventIndex] = { ...state.events[eventIndex], ...updates };
-        localStorage.setItem('calendarEvents', JSON.stringify(state.events));
-      }
-    },
-    
-    deleteEvent: (state, action) => {
-      const eventId = action.payload;
-      state.events = state.events.filter(event => event.id !== eventId);
-      localStorage.setItem('calendarEvents', JSON.stringify(state.events));
+    clearError: (state) => {
+      state.error = null;
     },
     
     // Utility actions
     setNewEventDate: (state, action) => {
       state.newEvent.date = action.payload;
     }
+  },
+  extraReducers: (builder) => {
+    builder
+      // Fetch events
+      .addCase(fetchEvents.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(fetchEvents.fulfilled, (state, action) => {
+        state.loading = false;
+        state.events = action.payload.map(event => ({
+          ...event,
+          date: new Date(event.date)
+        }));
+      })
+      .addCase(fetchEvents.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
+      })
+      // Create event
+      .addCase(createEventAsync.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(createEventAsync.fulfilled, (state, action) => {
+        state.loading = false;
+        state.events.push({
+          ...action.payload,
+          date: new Date(action.payload.date)
+        });
+        state.showEventModal = false;
+        state.selectedDate = null;
+      })
+      .addCase(createEventAsync.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
+      })
+      // Update event
+      .addCase(updateEventAsync.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(updateEventAsync.fulfilled, (state, action) => {
+        state.loading = false;
+        const index = state.events.findIndex(event => event._id === action.payload._id);
+        if (index !== -1) {
+          state.events[index] = {
+            ...action.payload,
+            date: new Date(action.payload.date)
+          };
+        }
+        state.showEventModal = false;
+      })
+      .addCase(updateEventAsync.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
+      })
+      // Delete event
+      .addCase(deleteEventAsync.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(deleteEventAsync.fulfilled, (state, action) => {
+        state.loading = false;
+        state.events = state.events.filter(event => event._id !== action.payload);
+      })
+      .addCase(deleteEventAsync.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
+      });
   }
 });
 
@@ -173,6 +230,7 @@ export const {
   createEvent,
   updateEvent,
   deleteEvent,
+  clearError,
   setNewEventDate
 } = calendarSlice.actions;
 

@@ -1,4 +1,5 @@
 import { useSelector, useDispatch } from 'react-redux'
+import { useEffect } from 'react'
 import './App.css'
 import CalendarHeader from './components/CalendarHeader'
 import MonthView from './components/MonthView'
@@ -14,7 +15,11 @@ import {
   openEventModal,
   closeEventModal,
   updateNewEvent,
-  createEvent
+  clearError,
+  fetchEvents,
+  createEventAsync,
+  updateEventAsync,
+  deleteEventAsync
 } from './store/slices/calendarSlice'
 
 function App() {
@@ -26,8 +31,15 @@ function App() {
     currentView,
     showEventModal,
     newEvent,
-    events
+    events,
+    loading,
+    error
   } = calendarState
+
+  // Fetch events on component mount
+  useEffect(() => {
+    dispatch(fetchEvents())
+  }, [dispatch])
 
   // Navigation handlers
   const handleNavigateMonth = (direction) => {
@@ -64,7 +76,18 @@ function App() {
   }
 
   const handleCreateEvent = () => {
-    dispatch(createEvent())
+    if (newEvent._id) {
+      // Update existing event
+      const { _id, ...updates } = newEvent;
+      dispatch(updateEventAsync({ id: _id, updates }))
+    } else {
+      // Create new event
+      dispatch(createEventAsync(newEvent))
+    }
+  }
+
+  const handleClearError = () => {
+    dispatch(clearError())
   }
 
   // Utility function to get events for a specific date

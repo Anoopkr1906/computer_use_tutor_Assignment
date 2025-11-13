@@ -2,41 +2,34 @@ import React from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { 
   closeEventModal, 
-  updateNewEvent, 
-  createEvent, 
-  updateEvent,
-  deleteEvent 
+  updateNewEvent,
+  deleteEventAsync
 } from '../store/slices/calendarSlice';
 
-const EventModal = () => {
+const EventModal = ({ onCreateEvent, onCloseEventModal, onInputChange }) => {
   const dispatch = useDispatch();
-  const { showEventModal, newEvent, selectedDate, events } = useSelector(state => state.calendar);
+  const { showEventModal, newEvent, events, loading } = useSelector(state => state.calendar);
   
-  const isEditing = newEvent.id !== undefined;
-  const selectedEvent = isEditing ? events.find(event => event.id === newEvent.id) : null;
+  const isEditing = newEvent._id !== undefined;
 
   if (!showEventModal) return null;
 
   const handleSave = () => {
-    if (isEditing) {
-      dispatch(updateEvent({ id: newEvent.id, updates: newEvent }));
-    } else {
-      dispatch(createEvent());
-    }
+    onCreateEvent();
   };
 
   const handleDelete = () => {
     if (isEditing && window.confirm('Are you sure you want to delete this event?')) {
-      dispatch(deleteEvent(newEvent.id));
+      dispatch(deleteEventAsync(newEvent._id));
     }
   };
 
   const handleInputChange = (field, value) => {
-    dispatch(updateNewEvent({ field, value }));
+    onInputChange(field, value);
   };
 
   const handleClose = () => {
-    dispatch(closeEventModal());
+    onCloseEventModal();
   };
 
   return (
