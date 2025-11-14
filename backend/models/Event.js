@@ -34,6 +34,11 @@ const eventSchema = new mongoose.Schema({
       },
       message: 'Color must be a valid hex color code'
     }
+  },
+  user: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    required: [true, 'Event must belong to a user']
   }
 }, {
   timestamps: true

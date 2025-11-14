@@ -1,19 +1,19 @@
 const eventDb = require('../db/events');
 
-// Get all events
+// Get all events for authenticated user
 const getAllEvents = async (req, res) => {
   try {
-    const events = await eventDb.getAllEvents();
+    const events = await eventDb.getAllEvents(req.user.id);
     res.json(events);
   } catch (error) {
     res.status(500).json({ error: error.message || 'Failed to fetch events' });
   }
 };
 
-// Get event by ID
+// Get event by ID for authenticated user
 const getEventById = async (req, res) => {
   try {
-    const event = await eventDb.getEventById(req.params.id);
+    const event = await eventDb.getEventById(req.params.id, req.user.id);
     
     if (!event) {
       return res.status(404).json({ error: 'Event not found' });
@@ -25,17 +25,17 @@ const getEventById = async (req, res) => {
   }
 };
 
-// Get events by date
+// Get events by date for authenticated user
 const getEventsByDate = async (req, res) => {
   try {
-    const events = await eventDb.getEventsByDate(req.params.date);
+    const events = await eventDb.getEventsByDate(req.params.date, req.user.id);
     res.json(events);
   } catch (error) {
     res.status(500).json({ error: error.message || 'Failed to fetch events for date' });
   }
 };
 
-// Create new event
+// Create new event for authenticated user
 const createEvent = async (req, res) => {
   try {
     const { title, description, date, duration, color } = req.body;
@@ -57,14 +57,14 @@ const createEvent = async (req, res) => {
       color: color || '#4285f4'
     };
     
-    const newEvent = await eventDb.createEvent(eventData);
+    const newEvent = await eventDb.createEvent(eventData, req.user.id);
     res.status(201).json(newEvent);
   } catch (error) {
     res.status(400).json({ error: error.message || 'Failed to create event' });
   }
 };
 
-// Update event
+// Update event for authenticated user
 const updateEvent = async (req, res) => {
   try {
     const eventId = req.params.id;
@@ -84,7 +84,7 @@ const updateEvent = async (req, res) => {
       ...updates,
       ...(updates.title && { title: updates.title.trim() }),
       ...(updates.description && { description: updates.description.trim() })
-    });
+    }, req.user.id);
     
     if (!updatedEvent) {
       return res.status(404).json({ error: 'Event not found' });
@@ -96,11 +96,11 @@ const updateEvent = async (req, res) => {
   }
 };
 
-// Delete event
+// Delete event for authenticated user
 const deleteEvent = async (req, res) => {
   try {
     const eventId = req.params.id;
-    const deleted = await eventDb.deleteEvent(eventId);
+    const deleted = await eventDb.deleteEvent(eventId, req.user.id);
     
     if (!deleted) {
       return res.status(404).json({ error: 'Event not found' });

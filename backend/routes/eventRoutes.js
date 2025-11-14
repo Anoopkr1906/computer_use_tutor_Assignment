@@ -8,35 +8,36 @@ const {
   updateEvent,
   deleteEvent
 } = require('../controllers/eventController');
+const { protect } = require('../middlewares/authMiddleware');
 
 // @route   GET /api/events
-// @desc    Get all events
-// @access  Public
-router.get('/', getAllEvents);
+// @desc    Get all events for authenticated user
+// @access  Private
+router.get('/', protect, getAllEvents);
 
 // @route   GET /api/events/:id
-// @desc    Get event by ID
-// @access  Public
-router.get('/:id', getEventById);
+// @desc    Get event by ID for authenticated user
+// @access  Private
+router.get('/:id', protect, getEventById);
 
 // @route   GET /api/events/date/:date
-// @desc    Get events for specific date
-// @access  Public
-router.get('/date/:date', getEventsByDate);
+// @desc    Get events for specific date for authenticated user
+// @access  Private
+router.get('/date/:date', protect, getEventsByDate);
 
 // @route   POST /api/events
-// @desc    Create new event
-// @access  Public
-router.post('/', createEvent);
+// @desc    Create new event for authenticated user
+// @access  Private
+router.post('/', protect, createEvent);
 
 // @route   PUT /api/events/:id
-// @desc    Update event
-// @access  Public
-router.put('/:id', updateEvent);
+// @desc    Update event for authenticated user
+// @access  Private
+router.put('/:id', protect, updateEvent);
 
 // @route   DELETE /api/events/:id
-// @desc    Delete event
-// @access  Public
-router.delete('/:id', deleteEvent);
+// @desc    Delete event for authenticated user
+// @access  Private
+router.delete('/:id', protect, deleteEvent);
 
 module.exports = router;

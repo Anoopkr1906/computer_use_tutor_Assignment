@@ -1,13 +1,22 @@
 const API_BASE_URL = 'http://localhost:3000/api';
 
-// Helper function for API calls
+// Helper function for API calls with authentication
 const apiCall = async (endpoint, options = {}) => {
   try {
+    const token = localStorage.getItem('token');
+    
+    const headers = {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    };
+
+    // Add authorization header if token exists
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-      headers: {
-        'Content-Type': 'application/json',
-        ...options.headers,
-      },
+      headers,
       ...options,
     });
 

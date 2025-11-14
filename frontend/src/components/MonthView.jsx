@@ -10,6 +10,12 @@ const MonthView = ({
 }) => {
   const dispatch = useDispatch();
 
+  // Accept either a Date instance or a serializable ISO string from the store.
+  // Ensure we always operate on a Date object in this component.
+  const currentDateObj = currentDate
+    ? (currentDate instanceof Date ? currentDate : new Date(currentDate))
+    : new Date();
+
   const handleEventClick = (eventId, e) => {
     e.stopPropagation();
     dispatch(editEvent(eventId));
@@ -25,10 +31,10 @@ const MonthView = ({
   };
 
   const generateMonthGrid = () => {
-    const year = currentDate.getFullYear();
-    const month = currentDate.getMonth();
-    const daysInMonth = getDaysInMonth(currentDate);
-    const firstDay = getFirstDayOfMonth(currentDate);
+    const year = currentDateObj.getFullYear();
+    const month = currentDateObj.getMonth();
+    const daysInMonth = getDaysInMonth(currentDateObj);
+    const firstDay = getFirstDayOfMonth(currentDateObj);
     
     const grid = [];
     let dayCounter = 1;
@@ -81,7 +87,7 @@ const MonthView = ({
                 <div 
                   key={`${weekIndex}-${dayIndex}`}
                   className={`day-cell ${!dayData.isCurrentMonth ? 'other-month' : ''} ${dayData.isToday ? 'today' : ''}`}
-                  onClick={() => onOpenEventModal(dayData.date)}
+              onClick={() => onOpenEventModal(dayData.date)}
                 >
                   {dayData.day && (
                     <>

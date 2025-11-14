@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const eventRoutes = require('./routes/eventRoutes');
+const authRoutes = require('./routes/authRoutes');
 const errorHandler = require('./middlewares/errorHandler');
 const connectDB = require('./db/connection');
 require('dotenv').config();
@@ -17,6 +18,7 @@ app.use(express.json());
 
 // Routes
 app.use('/api/events', eventRoutes);
+app.use('/api/auth', authRoutes);
 
 // Health check route
 app.get('/api/health', (req, res) => {
@@ -67,10 +69,14 @@ app.listen(PORT, () => {
   console.log(`📅 Available endpoints:`);
   console.log(`   GET  /              - API documentation`);
   console.log(`   GET  /api/health    - Health check`);
-  console.log(`   GET  /api/events    - Get all events`);
-  console.log(`   GET  /api/events/:id - Get event by ID`);
-  console.log(`   GET  /api/events/date/:date - Get events for specific date`);
-  console.log(`   POST /api/events    - Create new event`);
-  console.log(`   PUT  /api/events/:id - Update event`);
-  console.log(`   DELETE /api/events/:id - Delete event`);
+  console.log(`   POST /api/auth/register - Register user`);
+  console.log(`   POST /api/auth/login    - Login user`);
+  console.log(`   GET  /api/auth/me       - Get current user`);
+  console.log(`   POST /api/auth/logout   - Logout user`);
+  console.log(`   GET  /api/events    - Get all events (Protected)`);
+  console.log(`   GET  /api/events/:id - Get event by ID (Protected)`);
+  console.log(`   GET  /api/events/date/:date - Get events for specific date (Protected)`);
+  console.log(`   POST /api/events    - Create new event (Protected)`);
+  console.log(`   PUT  /api/events/:id - Update event (Protected)`);
+  console.log(`   DELETE /api/events/:id - Delete event (Protected)`);
 });

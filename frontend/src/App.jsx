@@ -1,153 +1,85 @@
-import { useSelector, useDispatch } from 'react-redux'
-import { useEffect } from 'react'
-import './App.css'
-import CalendarHeader from './components/CalendarHeader'
-import MonthView from './components/MonthView'
-import WeekView from './components/WeekView'
-import DayView from './components/DayView'
-import EventModal from './components/EventModal'
-import { 
-  navigateMonth, 
-  navigateWeek, 
-  navigateDay, 
-  goToToday, 
-  setCurrentView,
-  openEventModal,
-  closeEventModal,
-  updateNewEvent,
-  clearError,
-  fetchEvents,
-  createEventAsync,
-  updateEventAsync,
-  deleteEventAsync
-} from './store/slices/calendarSlice'
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { useSelector, useDispatch } from 'react-redux';
+import { useEffect } from 'react';
+import { getCurrentUser } from './store/slices/authSlice';
+import { fetchEvents } from './store/slices/calendarSlice';
+import './App.css';
+import Login from './components/Login';
+import Register from './components/Register';
+import ProtectedRoute from './components/ProtectedRoute';
+import CalendarApp from './components/CalendarApp';
 
 function App() {
-  const dispatch = useDispatch()
-  const calendarState = useSelector(state => state.calendar)
-  
-  const {
-    currentDate,
-    currentView,
-    showEventModal,
-    newEvent,
-    events,
-    loading,
-    error
-  } = calendarState
+  const dispatch = useDispatch();
+  const { isAuthenticated, loading } = useSelector(state => state.auth);
 
-  // Fetch events on component mount
+  // Check for existing token on app load
   useEffect(() => {
-    dispatch(fetchEvents())
-  }, [dispatch])
-
-  // Navigation handlers
-  const handleNavigateMonth = (direction) => {
-    dispatch(navigateMonth(direction))
-  }
-
-  const handleNavigateWeek = (direction) => {
-    dispatch(navigateWeek(direction))
-  }
-
-  const handleNavigateDay = (direction) => {
-    dispatch(navigateDay(direction))
-  }
-
-  const handleGoToToday = () => {
-    dispatch(goToToday())
-  }
-
-  const handleViewChange = (view) => {
-    dispatch(setCurrentView(view))
-  }
-
-  // Event handlers
-  const handleOpenEventModal = (date) => {
-    dispatch(openEventModal(date))
-  }
-
-  const handleCloseEventModal = () => {
-    dispatch(closeEventModal())
-  }
-
-  const handleInputChange = (field, value) => {
-    dispatch(updateNewEvent({ field, value }))
-  }
-
-  const handleCreateEvent = () => {
-    if (newEvent._id) {
-      // Update existing event
-      const { _id, ...updates } = newEvent;
-      dispatch(updateEventAsync({ id: _id, updates }))
-    } else {
-      // Create new event
-      dispatch(createEventAsync(newEvent))
+    const token = localStorage.getItem('token');
+    if (token) {
+      dispatch(getCurrentUser());
     }
-  }
+  }, [dispatch]);
 
-  const handleClearError = () => {
-    dispatch(clearError())
-  }
+  // Fetch events when authenticated
+  useEffect(() => {
+    if (isAuthenticated) {
+      dispatch(fetchEvents());
+    }
+  }, [isAuthenticated, dispatch]);
 
-  // Utility function to get events for a specific date
-  const getEventsForDate = (date) => {
-    return events.filter(event => {
-      const eventDate = new Date(event.date)
-      return eventDate.toDateString() === date.toDateString()
-    })
+  if (loading) {
+    return (
+      <div className="loading-container">
+        <div className="loading-spinner">Loading...</div>
+      </div>
+    );
   }
 
   return (
-    <div className="calendar-app">
-      <CalendarHeader
-        currentDate={currentDate}
-        currentView={currentView}
-        onNavigateMonth={handleNavigateMonth}
-        onNavigateWeek={handleNavigateWeek}
-        onNavigateDay={handleNavigateDay}
-        onGoToToday={handleGoToToday}
-        onViewChange={handleViewChange}
-      />
-
-      <main className="calendar-main">
-        {currentView === 'month' && (
-          <MonthView
-            currentDate={currentDate}
-            events={events}
-            onOpenEventModal={handleOpenEventModal}
-            getEventsForDate={getEventsForDate}
+    <Router>
+      <div className="app">
+        <Routes>
+          {/* Public routes */}
+          <Route 
+            path="/login" 
+            element={
+              isAuthenticated ? <Navigate to="/calendar" replace /> : <Login />
+            } 
           />
-        )}
-
-        {currentView === 'week' && (
-          <WeekView
-            currentDate={currentDate}
-            events={events}
-            onOpenEventModal={handleOpenEventModal}
-            getEventsForDate={getEventsForDate}
+          <Route 
+            path="/register" 
+            element={
+              isAuthenticated ? <Navigate to="/calendar" replace /> : <Register />
+            } 
           />
-        )}
-
-        {currentView === 'day' && (
-          <DayView
-            currentDate={currentDate}
-            events={events}
-            onOpenEventModal={handleOpenEventModal}
-            getEventsForDate={getEventsForDate}
+          
+          {/* Protected routes */}
+          <Route 
+            path="/calendar" 
+            element={
+              <ProtectedRoute>
+                <CalendarApp />
+              </ProtectedRoute>
+            } 
           />
-        )}
-      </main>
-
-      <EventModal
-        showEventModal={showEventModal}
-        newEvent={newEvent}
-        onCloseEventModal={handleCloseEventModal}
-        onCreateEvent={handleCreateEvent}
-        onInputChange={handleInputChange}
-      />
-    </div>
-  )
+          
+          {/* Default redirect */}
+          <Route 
+            path="/" 
+            element={
+              isAuthenticated ? 
+                <Navigate to="/calendar" replace /> : 
+                <Navigate to="/login" replace />
+            } 
+          />
+          
+          {/* 404 fallback */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </div>
+    </Router>
+  );
 }
 
-export default App
+export default App;

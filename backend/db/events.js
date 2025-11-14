@@ -3,36 +3,37 @@ const connectDB = require('./connection');
 
 // Event operations using MongoDB
 const eventDb = {
-  // Get all events
-  getAllEvents: async () => {
+  // Get all events for a user
+  getAllEvents: async (userId) => {
     try {
       // Ensure database connection
       await connectDB();
-      const events = await Event.find().sort({ date: 1 });
+      const events = await Event.find({ user: userId }).sort({ date: 1 });
       return events;
     } catch (error) {
       throw new Error('Failed to fetch events from database');
     }
   },
 
-  // Get event by ID
-  getEventById: async (id) => {
+  // Get event by ID for a user
+  getEventById: async (id, userId) => {
     try {
-      const event = await Event.findById(id);
+      const event = await Event.findOne({ _id: id, user: userId });
       return event;
     } catch (error) {
       throw new Error('Failed to fetch event from database');
     }
   },
 
-  // Get events by date
-  getEventsByDate: async (date) => {
+  // Get events by date for a user
+  getEventsByDate: async (date, userId) => {
     try {
       const targetDate = new Date(date);
       const nextDay = new Date(targetDate);
       nextDay.setDate(nextDay.getDate() + 1);
 
       const events = await Event.find({
+        user: userId,
         date: {
           $gte: targetDate,
           $lt: nextDay
@@ -45,10 +46,13 @@ const eventDb = {
     }
   },
 
-  // Create new event
-  createEvent: async (eventData) => {
+  // Create new event for a user
+  createEvent: async (eventData, userId) => {
     try {
-      const event = new Event(eventData);
+      const event = new Event({
+        ...eventData,
+        user: userId
+      });
       const savedEvent = await event.save();
       return savedEvent;
     } catch (error) {
@@ -60,11 +64,11 @@ const eventDb = {
     }
   },
 
-  // Update event
-  updateEvent: async (id, updates) => {
+  // Update event for a user
+  updateEvent: async (id, updates, userId) => {
     try {
-      const event = await Event.findByIdAndUpdate(
-        id,
+      const event = await Event.findOneAndUpdate(
+        { _id: id, user: userId },
         updates,
         { 
           new: true, // Return updated document
@@ -81,10 +85,10 @@ const eventDb = {
     }
   },
 
-  // Delete event
-  deleteEvent: async (id) => {
+  // Delete event for a user
+  deleteEvent: async (id, userId) => {
     try {
-      const result = await Event.findByIdAndDelete(id);
+      const result = await Event.findOneAndDelete({ _id: id, user: userId });
       return result !== null;
     } catch (error) {
       throw new Error('Failed to delete event from database');
